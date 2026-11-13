@@ -28,6 +28,7 @@
 // This file is never compiled standalone, it's included directly from
 // extmod/machine_adc.c via MICROPY_PY_MACHINE_ADC_INCLUDEFILE.
 
+#if MICROPY_PY_MACHINE_ADC
 #include "py/mphal.h"
 #include "adc.h"
 #include "esp_adc/adc_oneshot.h"
@@ -285,3 +286,4 @@ static void mp_machine_adc_width_set(machine_adc_obj_t *self, mp_int_t width) {
     mp_machine_adc_block_width_set_helper(self->block, width);
     apply_self_adc_channel_atten(self, mp_machine_adc_atten_get_helper(self));
 }
+#endif // MICROPY_PY_MACHINE_ADC

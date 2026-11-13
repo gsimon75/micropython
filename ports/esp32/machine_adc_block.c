@@ -27,6 +27,8 @@
 // This file is never compiled standalone, it's included directly from
 // extmod/machine_adc_block.c via MICROPY_PY_MACHINE_ADC_BLOCK_INCLUDEFILE.
 
+#if MICROPY_PY_MACHINE_ADC
+
 #include "py/mphal.h"
 #include "adc.h"
 #include "esp_adc/adc_oneshot.h"
@@ -63,3 +65,4 @@ static machine_adc_obj_t *mp_machine_adc_block_connect(machine_adc_block_obj_t *
     madc_init_helper(adc, 0, NULL, kw_args);
     return (machine_adc_obj_t *)adc;
 }
+#endif // MICROPY_PY_MACHINE_ADC

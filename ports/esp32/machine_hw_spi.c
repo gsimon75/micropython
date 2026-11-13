@@ -24,6 +24,8 @@
  * THE SOFTWARE.
  */
 
+#if MICROPY_PY_MACHINE_SPI
+
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
@@ -490,3 +492,4 @@ MP_DEFINE_CONST_OBJ_TYPE(
     protocol, &machine_hw_spi_p,
     locals_dict, &mp_machine_spi_locals_dict
     );
+#endif // MICROPY_PY_MACHINE_SPI
