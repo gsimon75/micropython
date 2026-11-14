@@ -259,6 +259,9 @@
 #define MICROPY_PY_MACHINE_WDT_INCLUDEFILE  "ports/esp32/machine_wdt.c"
 #ifndef MICROPY_HW_RTC_USER_MEM_MAX
 #define MICROPY_HW_RTC_USER_MEM_MAX         2048
+#ifndef MICROPY_PY_MACHINE_TOUCHPAD
+#define MICROPY_PY_MACHINE_TOUCHPAD         (1)
+#endif // MICROPY_PY_MACHINE_TOUCHPAD
 #endif
 // machine.mem_backup exposes the RTC user memory as a byte memoryview.
 // RTC.memory() coexists but uses separate length tracking; writes via
