@@ -1,0 +1,45 @@
+# An ESP32 build that reserves part of the system for low-level code
+
+- ESP-IDF and MicroPython are restricted to Core0
+- Core1 is unmanaged by them, stays stalled at boot
+- Most peripherals are disabled for ESP-IDF and MP to prevent interfering
+- Power management is disabled, so an idle Core0 won't cause sleep or freq
+  scaledown for the whole system
+- SRAM1 is reserved for the low-level data (and code, if needed),
+  except for 0x800 at its beginning.
+  Its ibus address is 0x400a0800 .. 0x400bffff
+  its dbus address is 0x3ffe0800 .. 0x3fffffff
+  (That 0x800 is actually 0x440, and it's used as a work area for ROM on CPU0.)
+- Core0 still sees SRAM1, so uctypes.bytearray_at(0x3FFFF000, 256) works for
+  inter-core data access.
+- Core1 still sees ROM0 and SRAM0, so the low-level code can use functions from
+  the ROM and from the Core0 code (though this latter one would be a dep).
+- Core1 doesn't use cache, so the 2nd 32k block of SRAM0 (0x40078000 .. 0x4007fff)
+  is available for code
+- The 2nd half of the flash may be (now it's NOT) reserved for this low-level part
+  Its partition name is "cpu1_bin", see `partitions.csv`
+  its ibus address is 0x400C2000 + 0x200000 = 0x402C2000 .. 0x404C1fff 
+  its dbus address is 0x3F400000 + 0x200000 = 0x3F600000 .. 0x3F7fffff
+
+
+## Core1 memory layout
+
+Code: The 2nd 32k block of SRAM0 0x40078000 .. 0x4007fff
+Not accessible on dbus, only on ibus via 32 bit rw operations.
+Technically it's suitable for data too, though only via 32 bit ops.
+
+Data:
+  On dbus: 0x3ffe0800 .. 0x3fffffff
+  On ibus: 0x400a0800 .. 0x400bffff
+Technically it's suitable for code too, if needed, though it need some serious
+linker magic.
+
+
+## TODO
+
+Copy `ll_code.bin` from the mp flash partition to 0x40078000 using 32-bit aligned word writes.
+Copy `ll_data.bin` from the mp flash partition to 0x3ffe0800.
+
+Set Core 1's reset vector (DPORT_APPCPU_CTRL_D_REG = 0x40078000).
+
+Enable Core 1's clock, release reset, and un-stall Core 1 (DPORT_APPCPU_CTRL_B_REG, DPORT_APPCPU_CTRL_A_REG, DPORT_APPCPU_CTRL_C_REG).
