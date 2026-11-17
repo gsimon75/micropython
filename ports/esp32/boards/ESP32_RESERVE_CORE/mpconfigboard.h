@@ -10,6 +10,9 @@
 
 // Overrides of port-level defaults
 
+// reduce micropython heap to leave more memory for the python code itself
+#define MICROPY_GC_INITIAL_HEAP_SIZE (24 * 1024)
+
 // core-level stuff
 #define MICROPY_ENABLE_EMERGENCY_EXCEPTION_BUF (0)
 #define MICROPY_WARNINGS                    (0)

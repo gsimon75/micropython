@@ -35,11 +35,59 @@ Technically it's suitable for code too, if needed, though it need some serious
 linker magic.
 
 
-## TODO
+## Copying boot files to the flash
 
-Copy `ll_code.bin` from the mp flash partition to 0x40078000 using 32-bit aligned word writes.
-Copy `ll_data.bin` from the mp flash partition to 0x3ffe0800.
+First of all, do an `import webrepl_setup`.
 
-Set Core 1's reset vector (DPORT_APPCPU_CTRL_D_REG = 0x40078000).
+After `pip install mpremote`:
+`mpremote connect /dev/ttyUSB0 fs cp -r boards/ESP32_RESERVE_CORE/fs/. :`
 
-Enable Core 1's clock, release reset, and un-stall Core 1 (DPORT_APPCPU_CTRL_B_REG, DPORT_APPCPU_CTRL_A_REG, DPORT_APPCPU_CTRL_C_REG).
+OR, if the device is bricked and no repl is running, then first build
+a filesystem image (after `pip install littlefs-python`):
+
+```
+import os
+from littlefs import LittleFS
+
+BLOCK_SIZE = 4096
+PART_SIZE = 0x240000  # Must match your vfs partition size!
+
+fs = LittleFS(block_size=BLOCK_SIZE, block_count=PART_SIZE // BLOCK_SIZE, prog_size=256, read_size=256)
+src_dir = "boards/ESP32_RESERVE_CORE/fs"
+
+for root, _, files in os.walk(src_dir):
+    for name in files:
+        src_path = os.path.join(root, name)
+        rel_path = "/" + os.path.relpath(src_path, src_dir).replace("\\", "/")
+        with open(src_path, "rb") as f_in, fs.open(rel_path, "wb") as f_out:
+            f_out.write(f_in.read())
+
+with open("build-ESP32_RESERVE_CORE/vfs.bin", "wb") as f_img:
+    f_img.write(fs.context.buffer)
+```
+and flash it:
+```
+esptool.py -p /dev/ttyUSB0 --before default_reset --after hard_reset write_flash \
+    0x1c0000 build-ESP32_RESERVE_CORE/vfs.bin
+```
+
+## Build the low-level stuff
+
+See the example at `low_level_example/`. It produces a max. 32k `code.bin` and a
+max. 126k `data.bin`, which also should be uploaded to the device.
+
+
+## Start the example
+
+```
+import time, machine, cpu1_loader
+
+cpu1_loader.unlock_memory()
+cpu1_loader.load_code("code.bin")
+cpu1_loader.start()
+
+time.sleep(1)
+print("Magic:", hex(machine.mem32[0x3FFFFF04]))
+print("Counter:", machine.mem32[0x3FFFFF00])
+```
+
