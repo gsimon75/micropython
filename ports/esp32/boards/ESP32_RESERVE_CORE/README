@@ -97,7 +97,6 @@ Not all ROM functions are safe, some of them want to use a memory area in the
 middle of SRAM1 (0x3ffe3f20–0x3ffe4350).
 
 The (supposedly) safe ones:
-- ets_delay_us(uint32_t us)
 - memcpy, memmove, memset, memcmp, bzero, strlen, strcpy, strncpy, strcmp, strncmp, NOT strtok, but maybe strtok_r,
 - crc32_le, crc32_be, crc16_le, crc16_be, crc8_le, crc8_be, MD5Init, MD5Update, MD5Final, ets_sha256_init, ets_sha256_update, ets_sha256_finish, base64_encode, base64_decode
 
@@ -105,8 +104,9 @@ The memory-mapped register addresses are defined at linker-level by `$(IDF_PATH)
 and the corresponding headers are in `$(IDF_PATH)/components/esp_rom/esp32/include/esp32/rom/*.h` and
 in `$(IDF_PATH)/components/soc/esp32/register/soc/*.h`
 
-DON'T use `/esp32/rom/ets_sys.h`, as it would require `sdkconfig.h`. The only relevant function in it is
-`void ets_delay_us(uint32_t us);` anyway.
+DON'T use `/esp32/rom/ets_sys.h`, as it would require `sdkconfig.h`. The only relevant function in it seems to be
+`ets_delay_us(uint32_t)`, but it relies on a calibration value that collides with our SRAM1.
+
 
 ## Using peripherals
 
