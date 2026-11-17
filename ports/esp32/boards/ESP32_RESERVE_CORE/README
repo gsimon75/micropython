@@ -91,3 +91,69 @@ print("Magic:", hex(machine.mem32[0x3FFFFF04]))
 print("Counter:", machine.mem32[0x3FFFFF00])
 ```
 
+## Using ROM functions
+
+Not all ROM functions are safe, some of them want to use a memory area in the
+middle of SRAM1 (0x3ffe3f20–0x3ffe4350).
+
+The (supposedly) safe ones:
+- ets_delay_us(uint32_t us)
+- memcpy, memmove, memset, memcmp, bzero, strlen, strcpy, strncpy, strcmp, strncmp, NOT strtok, but maybe strtok_r,
+- crc32_le, crc32_be, crc16_le, crc16_be, crc8_le, crc8_be, MD5Init, MD5Update, MD5Final, ets_sha256_init, ets_sha256_update, ets_sha256_finish, base64_encode, base64_decode
+
+The memory-mapped register addresses are defined at linker-level by `$(IDF_PATH)/components/esp_rom/esp32/ld/esp32.{rom,rom.api,rom.libgcc}.ld` and `$(IDF_PATH)/components/soc/esp32/ld/esp32.peripherals.ld`,
+and the corresponding headers are in `$(IDF_PATH)/components/esp_rom/esp32/include/esp32/rom/*.h` and
+in `$(IDF_PATH)/components/soc/esp32/register/soc/*.h`
+
+DON'T use `/esp32/rom/ets_sys.h`, as it would require `sdkconfig.h`. The only relevant function in it is
+`void ets_delay_us(uint32_t us);` anyway.
+
+## Using peripherals
+
+There are two ways to access the peripherals, shown on the example of UART1
+
+
+### Peripherals by register address
+
+First of all, the headers are grouped by their specificity, and are located in the following folders:
+- `$(IDF_PATH)/components/esp_common/include`
+- `$(IDF_PATH)/components/soc/esp32/include`
+- `$(IDF_PATH)/components/soc/esp32/register`
+
+`Makefile` adds them to the include search path, so you don't have to worry about them,
+but when you're tracking down some define, you'll frequently jump between them :).
+
+
+- `soc/reg_base.h` defines `#define DR_REG_UART_BASE 0x3ff40000`
+- It's included by `soc/soc.h`, which also defines rw operations like `REG_WRITE(r, v)`, `REG_READ(r)`, `REG_GET_BIT(r, b)`, `REG_SET_BIT(r, b)`, `REG_CLR_BIT(r, b)`, `REG_SET_BITS(r, b, m)`, etc.
+- It includes `esp_bit_defs.h` which defines constants like `BIT31` and the macro `BIT(n)`
+- `soc/uart_reg.h` includes `soc/soc.h`, and defines macros like `UART_CLKDIV_REG(1)` and `UART_CONF0_REG(1)`
+  which resolve to the correct addresses, and it also defines symbolic constants like `UART_CLK_EN` and `UART_BIT_NUM_{S,M,V}`
+
+So, after `#include <soc/uart_reg.h>` you can do `REG_SET_FIELD(UART_CONF0_REG(1), UART_BIT_NUM, 3)`, or
+```
+#include <soc/uart_reg.h>
+REG_WRITE(UART_CLKDIV_REG(1),
+    ...
+    | FIELD_TO_VALUE(UART_STOP_BIT_NUM, 1)
+    | FIELD_TO_VALUE(UART_BIT_NUM, 3)
+    | FIELD_TO_VALUE(UART_PARITY_EN, 1)
+    | ...
+);
+```
+
+And of course, the way of `*(volatile uint32_t*)0x3ff50014 = ... (1 << 4) | (3 << 2) | (1 << 1) | ...` is always open :D
+
+
+### Peripherals by bitfield structs
+
+`soc/uart_struct.h` defines a nice bitfield struct `uart_dev_t` that covers a
+complete UART register block, so if you don't mind setting up a peripheral
+field by field (instead of register by register), then you can do it like
+
+```
+#include <soc/uart_struct.h>
+UART1.conf0.stop_bit_num = 1;
+UART1.conf0.bit_num = 3;
+UART1.conf0.parity_en = 1;
+```
