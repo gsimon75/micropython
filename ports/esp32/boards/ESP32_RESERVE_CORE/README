@@ -157,3 +157,48 @@ UART1.conf0.stop_bit_num = 1;
 UART1.conf0.bit_num = 3;
 UART1.conf0.parity_en = 1;
 ```
+
+## Notes on peripherals
+
+### What if both the c and the python codes need timers
+
+The python timers `machine.Timer(n)` are mapped to the physical timers
+group = (n & 2) >> 1, unit = n & 1, *BUT* when initalizing Timer(n), the
+micropython code actually initializes every lower-numbered timer too,
+overwriting any of their prior settings.
+
+Therefore the python code *SHOULD* use Timers from 0 upwards, and the c
+code *SHOULD* use timers from group = 1, unit = 1 downwards.
+
+And of course they *MUST NOT* use the same timer...
+
+
+## JTAG debugging
+
+JTAG Pinout on the Classic ESP32
+
+Connect your J-Link's 20-pin ARM JTAG header to the ESP32's dedicated JTAG pins (make sure your Core 0 Python and Core 1 firmware do not reconfigure GPIOs 12–15):
+
+• TDI → GPIO12 (Note: GPIO12 is also the MTDI strapping pin for flash voltage—keep it pulled low / undriven during boot)
+• TCK → GPIO13
+• TMS → GPIO14
+• TDO → GPIO15
+• GND → GND
+• VTref → 3.3V (sense pin so J-Link knows target logic level)
+• (Optional) nTRST / RESET → EN
+
+Your ESP-IDF v5.5.5 installation (~/.espressif/...) already includes openocd-esp32 and xtensa-esp32-elf-gdb
+
+Start OpenOCD with J-Link: `openocd -f interface/jlink.cfg -f target/esp32.cfg`
+
+(If J-Link fails to connect at high clock speed, pass -c "adapter speed 1000" to start at 1 MHz.)
+
+Attach GDB to your Core 1 cpu1.elf: `xtensa-esp32-elf-gdb cpu1.elf -ex "target remote :3333"`
+
+Switch GDB directly to Core 1 (cpu1):
+
+Inside GDB, OpenOCD exposes both cores as GDB threads:
+
+- `info threads` (shows esp32.cpu0 and esp32.cpu1)
+- `thread 2` (switches GDB directly to Core 1!)
+- `hbreak my_timer_isr` (sets a hardware breakpoint in IRAM—always use hbreak rather than software break when debugging code loaded dynamically into IRAM!)

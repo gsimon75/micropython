@@ -11,7 +11,9 @@ SECTIONS
     .text : ALIGN(4)
     {
         *(.text.boot)
+        *(.vectors)
         *(.text.entry)
+        *(.text.isr)
         *(.literal .literal.*)
         *(.text .text.*)
         . = ALIGN(4);

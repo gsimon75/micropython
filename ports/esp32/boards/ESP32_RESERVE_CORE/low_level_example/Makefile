@@ -9,11 +9,12 @@ COMMON_DIR	= $(IDF_PATH)/components/esp_common
 
 CC		= xtensa-esp32-elf-gcc
 OC		= xtensa-esp32-elf-objcopy
-CPPFLAGS	= -mlongcalls -mtext-section-literals -DSOC_CAPS_ECO_VER=301 \
+CPPFLAGS	= -mlongcalls -mtext-section-literals \
 		  -I $(COMMON_DIR)/include \
 		  -I $(ROM_DIR)/include \
 		  -I $(SOC_DIR)/include \
-		  -I $(SOC_DIR)/register
+		  -I $(SOC_DIR)/register \
+		  -I .
 ASFLAGS		=
 CFLAGS		= -O2
 LDFLAGS		= -nostdlib -L $(ROM_DIR)/ld -L $(SOC_DIR)/ld \
@@ -24,7 +25,9 @@ OCFLAGS		= -O binary
 
 start.o:	start.S
 
-cpu1.elf:	start.o
+vectors.o:	vectors.S
+
+cpu1.elf:	start.o vectors.o
 		$(CC) -o $@ $(LDFLAGS) $^ $(LDLIBS)
 
 code.bin:	cpu1.elf
