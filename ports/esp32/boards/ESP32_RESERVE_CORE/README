@@ -9,12 +9,13 @@
   except for 0x800 at its beginning.
   Its ibus address is 0x400a0800 .. 0x400bffff
   its dbus address is 0x3ffe0800 .. 0x3fffffff
-  (That 0x800 is actually 0x440, and it's used as a work area for ROM on CPU0.)
+  (That 0x800 is actually 0x440, and it's used as a work area for ROM on CPU0,
+  see esp32/memory_layout.c: `SOC_RESERVE_MEMORY_REGION(0x3ffe0000, 0x3ffe0440, rom_pro_data)`)
 - Core0 still sees SRAM1, so uctypes.bytearray_at(0x3FFFF000, 256) works for
   inter-core data access.
 - Core1 still sees ROM0 and SRAM0, so the low-level code can use functions from
   the ROM and from the Core0 code (though this latter one would be a dep).
-- Core1 doesn't use cache, so the 2nd 32k block of SRAM0 (0x40078000 .. 0x4007fff)
+- Core1 doesn't use cache, so the 2nd 32k block of SRAM0 (0x40078000 .. 0x4007ffff)
   is available for code
 - The 2nd half of the flash may be (now it's NOT) reserved for this low-level part
   Its partition name is "cpu1_bin", see `partitions.csv`
@@ -24,15 +25,20 @@
 
 ## Core1 memory layout
 
-Code: The 2nd 32k block of SRAM0 0x40078000 .. 0x4007fff
+Code: The 2nd 32k block of SRAM0 0x40078000 .. 0x4007ffff
 Not accessible on dbus, only on ibus via 32 bit rw operations.
 Technically it's suitable for data too, though only via 32 bit ops.
 
 Data:
   On dbus: 0x3ffe0800 .. 0x3fffffff
   On ibus: 0x400a0800 .. 0x400bffff
-Technically it's suitable for code too, if needed, though it need some serious
+Technically it's suitable for code too, if needed, though it'd need some serious
 linker magic.
+
+Debug / trace:
+For low-level debugging scratch area we can use the 0x3ffe0440 .. 0x3ffe07ff
+region, beyond `rom_pro_data` and before our entry point, but for the sake of
+prevention of off-by-one errors in the ROM, let's use only 0x3ffe0500 .. 0x4ffe07ff.
 
 
 ## Copying boot files to the flash

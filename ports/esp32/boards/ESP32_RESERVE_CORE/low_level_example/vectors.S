@@ -75,7 +75,7 @@ _vector_table:  /* Dynamic Vector Group */
     rfwu
 
     .org _vector_table + 0x180 /* Level1InterruptVector or InterruptVector[2] or INTLEVEL2 */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x12340180
     s32i    a15, a14, 0
     memw
@@ -83,7 +83,7 @@ _vector_table:  /* Dynamic Vector Group */
     j       .
     
     .org _vector_table + 0x1c0 /* InterruptVector[3] or INTLEVEL3 */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x123401c0
     s32i    a15, a14, 0
     memw
@@ -91,14 +91,14 @@ _vector_table:  /* Dynamic Vector Group */
     j       .
     
     .org _vector_table + 0x200 /* InterruptVector[4] or INTLEVEL4 */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x12340200
     s32i    a15, a14, 0
     memw
     waiti   15
     j       .
     .org _vector_table + 0x240 /* InterruptVector[5] or INTLEVEL5 */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x12340240
     s32i    a15, a14, 0
     memw
@@ -106,7 +106,7 @@ _vector_table:  /* Dynamic Vector Group */
     j       .
     
     .org _vector_table + 0x280 /* InterruptVector[6] or INTLEVEL6 or DEBUG */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x12340280
     s32i    a15, a14, 0
     memw
@@ -114,7 +114,7 @@ _vector_table:  /* Dynamic Vector Group */
     j       .
 
     .org _vector_table + 0x2c0 /* InterruptVector[7] or INTLEVEL7 or NMI */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x123402c0
     s32i    a15, a14, 0
     memw
@@ -122,23 +122,6 @@ _vector_table:  /* Dynamic Vector Group */
     j       .
 
     .org _vector_table + 0x300 /* KernelExceptionVector or KERNEL */
-    // SHARED_MAGIC = 0xbadface, SHARED_COUNTER=cpu_int_handlers[9], HALT
-    /*movi    a14, 0x3FFFFF00
-    movi    a15, 0xbadface
-    s32i    a15, a14, 0
-    memw
-    rsr     a15, EPC1
-    s32i    a15, a14, 4
-    rsr     a15, EXCCAUSE
-    s32i    a15, a14, 8
-    movi    a15, 0x3ffe0828
-    l32i    a15, a15, 0
-    memw
-    s32i    a15, a14, 12
-    memw
-    waiti   15  // !HALT!
-    j       . */
-
     wsr     a0, EXCSAVE1
     rsr     a0, EXCCAUSE
     addi    a0, a0, -4
@@ -147,7 +130,7 @@ _vector_table:  /* Dynamic Vector Group */
 
 _real_fault:
     /* Any other EXCCAUSE != 4 is a real fault: log EPC1, EXCCAUSE, EXCVADDR and halt */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x12340300
     s32i    a15, a14, 0
     rsr     a15, EPC1
@@ -161,7 +144,7 @@ _real_fault:
     j       .
 
     .org _vector_table + 0x340 /* UserExceptionVector or USER */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x12340340
     s32i    a15, a14, 0
     memw
@@ -169,32 +152,32 @@ _real_fault:
     j       .
 
     .org _vector_table + 0x380 /* there is no such vector */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x12340380
     s32i    a15, a14, 0
     rsr     a15, DEPC
-    s32i    a15, a14, 16      /* 0x3FFFFF20 = DEPC */
+    s32i    a15, a14, 4
     rsr     a15, EXCCAUSE
-    s32i    a15, a14, 20      /* 0x3FFFFF24 = EXCCAUSE */
+    s32i    a15, a14, 8
     memw
     waiti   15
     j       .
 
     .org _vector_table + 0x3c0 /* DoubleExceptionVector or DOUBLEEXC */
-    movi    a14, 0x3FFFFF00
+    movi    a14, 0x3FFE0500
     movi    a15, 0x123403C0
     s32i    a15, a14, 0
     rsr     a15, DEPC
-    s32i    a15, a14, 16      /* 0x3FFFFF14 = DEPC */
+    s32i    a15, a14, 4
     rsr     a15, EXCCAUSE
-    s32i    a15, a14, 20      /* 0x3FFFFF18 = EXCCAUSE */
+    s32i    a15, a14, 8
     memw
     waiti   15
     j       .
 
     .section .text.isr, "ax"
     .align 4
-    _level1_isr_entry:
+_level1_isr_entry:
     /* Allocate 80-byte frame (16-byte aligned):
        [a1 + 0 .. 59]  = saved a2..a15, SAR
        [a1 + 64 .. 79] = interrupted function's original base-save area ([old_a1 - 16 .. -1]) */
