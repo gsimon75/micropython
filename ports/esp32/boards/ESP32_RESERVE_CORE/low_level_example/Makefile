@@ -9,6 +9,7 @@ COMMON_DIR	= $(IDF_PATH)/components/esp_common
 
 CC		= xtensa-esp32-elf-gcc
 OC		= xtensa-esp32-elf-objcopy
+OD		= xtensa-esp32-elf-objdump
 CPPFLAGS	= -mlongcalls -mtext-section-literals \
 		  -I $(COMMON_DIR)/include \
 		  -I $(ROM_DIR)/include \
@@ -25,9 +26,9 @@ OCFLAGS		= -O binary
 
 start.o:	start.S
 
-vectors.o:	vectors.S
+utils.o:	utils.c
 
-cpu1.elf:	start.o vectors.o
+cpu1.elf:	start.o utils.o
 		$(CC) -o $@ $(LDFLAGS) $^ $(LDLIBS)
 
 code.bin:	cpu1.elf
@@ -35,6 +36,10 @@ code.bin:	cpu1.elf
 
 data.bin:	cpu1.elf
 		$(OC) $(OCFLAGS) -j .rodata -j .data $< $@
+
+dump_mailbox:	cpu1.elf
+		$(OD) -t -j .mailbox $<
+.PHONY:		dump_mailbox
 
 # custom parts from here
 

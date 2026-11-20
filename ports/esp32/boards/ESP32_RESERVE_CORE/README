@@ -39,6 +39,15 @@ Debug / trace:
 For low-level debugging scratch area we can use the 0x3ffe0440 .. 0x3ffe07ff
 region, beyond `rom_pro_data` and before our entry point, but for the sake of
 prevention of off-by-one errors in the ROM, let's use only 0x3ffe0500 .. 0x4ffe07ff.
+It's not intended for everyday use, therefore there is no section defined for it,
+you can access it only via direct addresses.
+
+
+## Communication with the python part:
+
+A 256-byte "mailbox" area is allocated at the end of the data region, you can
+place uninitialised variables there using the `MAILBOX` modifier, eg.
+`MAILBOX uint32_t yadda, boo;`, and dump its symbols via `make dump_mailbox`.
 
 
 ## Copying boot files to the flash
@@ -90,11 +99,14 @@ import time, machine, cpu1_loader
 
 cpu1_loader.unlock_memory()
 cpu1_loader.load_code("code.bin")
+# cpu1_loader.load_data("data.bin")
 cpu1_loader.start()
 
 time.sleep(1)
-print("Magic:", hex(machine.mem32[0x3FFFFF04]))
 print("Counter:", machine.mem32[0x3FFFFF00])
+print("Magic:", hex(machine.mem32[0x3FFFFF04]))
+print(f"FF00:0x{machine.mem32[0x3FFFFF00] & 0xffffffff:08x}, FF04:0x{machine.mem32[0x3FFFFF04] & 0xffffffff:08x}")
+print("mailbox: " + "\n".join([f"mem[0x{i:08x}]=0x{machine.mem32[i]&0xffffffff:08x}" for i in range(0x3ffffff0,0x3ffffff0,4)]))
 ```
 
 ## Using ROM functions
