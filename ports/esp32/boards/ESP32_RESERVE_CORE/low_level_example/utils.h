@@ -39,6 +39,12 @@ WAITI0(void) {
 }
 
 
+static inline void
+MEMW(void) {
+    __asm__ __volatile__("memw");
+}
+
+
 // Placing variables into the mailbox section
 
 #define MAILBOX volatile __attribute__((section(".mailbox")))

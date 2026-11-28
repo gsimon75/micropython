@@ -21,6 +21,29 @@
 // The interrupt line we'll route the timer interrupt source to
 #define CPU1_TIMER_INT_NUM 9
 
+#define CORE1_IPI_CPU_INUM  18
+
+
+MAILBOX uint32_t out_data;
+
+// Trigger Core 0 (MicroPython) from Core 1 using IPI Channel 2
+static inline void
+core1_notify_core0(void) {
+    DPORT_REG_WRITE(DPORT_CPU_INTR_FROM_CPU_2_REG, DPORT_CPU_INTR_FROM_CPU_0);
+}
+
+
+void
+my_ipi_isr(void) {
+    // CPU_INTR_FROM_CPU_2: core1 -> core0
+    // CPU_INTR_FROM_CPU_3: core0 -> core1
+    DPORT_REG_WRITE(DPORT_CPU_INTR_FROM_CPU_3_REG, 0); // Clear IPI Channel 3 latch inside Core 1 ISR
+    ++SHARED_COUNTER;
+    if ((SHARED_COUNTER & 0x07) == 0) {
+        core1_notify_core0();
+    }
+}
+
 
 void
 my_timer_isr(void) {
@@ -28,15 +51,60 @@ my_timer_isr(void) {
     REG_WRITE(TIMG_INT_CLR_TIMERS_REG(1), TIMG_T0_INT_CLR);
     // Re-enable alarm for the next auto-reload period
     REG_SET_BIT(TIMG_T0CONFIG_REG(1), TIMG_T0_ALARM_EN);
-    // Increment counter and toggle GPIO4 every 1000 ms (1.000 s)
+
+    /*  The output waveform is 62 ms long
+        At the beginning there are 13 triplets each representing 1 input bit: 0 -> 101, 1 -> 100, msb first
+        The start bit is 0->101, the stop bit is 1->100, between the packets it's 0 */
     static uint32_t ms = 0;
-    ++ms;
-    if ((ms % 1000U) == 0U) {
-        if (REG_READ(GPIO_OUT_REG) & BIT(4)) {
-            REG_WRITE(GPIO_OUT_W1TC_REG, BIT(4));
-        } else {
+
+    // give a sync pulse on gpio5
+    switch (ms) {
+        case 0:
+        REG_WRITE(GPIO_OUT_W1TS_REG, BIT(5));
+        break;
+
+        case 1:
+        REG_WRITE(GPIO_OUT_W1TC_REG, BIT(5));
+        break;
+
+    }
+
+    if (ms < 39) {
+        switch (ms % 3) {
+            case 0:
+            // triplet [1]0x
             REG_WRITE(GPIO_OUT_W1TS_REG, BIT(4));
+            break;
+
+            case 1:
+            // triplet 1[0]x
+            REG_WRITE(GPIO_OUT_W1TC_REG, BIT(4));
+            break;
+
+            default: {
+                uint32_t bit_idx = ms / 3;
+                if (bit_idx == 0) {         // start bit -> triplet 10[1]
+                    REG_WRITE(GPIO_OUT_W1TS_REG, BIT(4));
+                }
+                else if (bit_idx == 12) {   // stop bit -> triplet 10[0]
+                    REG_WRITE(GPIO_OUT_W1TC_REG, BIT(4));
+                }
+                else if (out_data & (0x800 >> bit_idx)) { // data bits, NOTE: bit_idx = 1..11, NOT 0..10
+                    // 1 -> 10[0]
+                    REG_WRITE(GPIO_OUT_W1TC_REG, BIT(4));
+                }
+                else {
+                    // 0 -> 10[1]
+                    REG_WRITE(GPIO_OUT_W1TS_REG, BIT(4));
+                }
+                break;
+            }
         }
+    }
+    // between packets do nothing, the stop bit left it at 0
+
+    if (++ms >= 62) {
+        ms = 0;
     }
 }
 
@@ -45,6 +113,7 @@ int
 main(void) {
     SHARED_COUNTER = 0;
     SHARED_MAGIC = 0x12345678;
+    out_data = 0;
 
     // set up gpio4 as push-pull output
     REG_SET_FIELD(GPIO_FUNC4_OUT_SEL_CFG_REG, GPIO_FUNC4_OUT_SEL, SIG_GPIO_OUT_IDX);
@@ -53,6 +122,14 @@ main(void) {
         FIELD_TO_VALUE(MCU_SEL, PIN_FUNC_GPIO));
     REG_CLR_BIT(GPIO_PIN4_REG, GPIO_PIN4_PAD_DRIVER);
     REG_WRITE(GPIO_ENABLE_W1TS_REG, BIT(4));
+
+    // set up gpio5 as push-pull output
+    REG_SET_FIELD(GPIO_FUNC5_OUT_SEL_CFG_REG, GPIO_FUNC5_OUT_SEL, SIG_GPIO_OUT_IDX);
+    REG_WRITE(IO_MUX_GPIO5_REG,
+        FIELD_TO_VALUE(FUN_DRV, 2) |
+        FIELD_TO_VALUE(MCU_SEL, PIN_FUNC_GPIO));
+    REG_CLR_BIT(GPIO_PIN5_REG, GPIO_PIN5_PAD_DRIVER);
+    REG_WRITE(GPIO_ENABLE_W1TS_REG, BIT(5));
 
     // set up the timer
     // 1. Enable Timer Group 1 peripheral clock and release reset
@@ -90,9 +167,22 @@ main(void) {
     // 8. Arm alarm and start TG1_T0!
     REG_SET_BIT(TIMG_T0CONFIG_REG(1), TIMG_T0_ALARM_EN | TIMG_T0_EN);
 
-    while (1) {
-        delay_us(2000);
+    core1_register_isr(CORE1_IPI_CPU_INUM, my_ipi_isr);
+    DPORT_REG_WRITE(DPORT_CPU_INTR_FROM_CPU_3_REG, 0); // Clear any stale latch
+    DPORT_REG_WRITE(DPORT_APP_CPU_INTR_FROM_CPU_3_MAP_REG, CORE1_IPI_CPU_INUM); // Route ETS_FROM_CPU_INTR3_SOURCE -> Core 1 (APP_CPU) CPU Interrupt CORE1_IPI_CPU_INUM
+
+
+    /*while (1) {
+        WAITI0();
         ++SHARED_COUNTER;
+    }*/
+    while (1) {
+        delay_us(10000000);
+        REG_WRITE(GPIO_OUT_W1TS_REG, BIT(20));
+        MEMW();
+        REG_WRITE(GPIO_OUT_W1TC_REG, BIT(20));
+        MEMW();
+        //++SHARED_COUNTER;
     }
     return 0;
 }

@@ -82,14 +82,37 @@ with open("build-ESP32_RESERVE_CORE/vfs.bin", "wb") as f_img:
 ```
 and flash it:
 ```
-esptool.py -p /dev/ttyUSB0 --before default_reset --after hard_reset write_flash \
-    0x1c0000 build-ESP32_RESERVE_CORE/vfs.bin
+esptool.py -p /dev/ttyUSB0 --before default_reset --after hard_reset write_flash 0x1000 build-ESP32_RESERVE_CORE/firmware.bin
 ```
 
 ## Build the low-level stuff
 
 See the example at `low_level_example/`. It produces a max. 32k `code.bin` and a
 max. 126k `data.bin`, which also should be uploaded to the device.
+
+
+### Listening in C, sending from python
+
+Listening in C:
+
+Pick an unused _external_ level1 irq line number (0..5, 8..10, 12, 13, 17, 18), and then FIXME: I give a try to IPI / software-triggered inter-processor interrupt source / DPORT_APP_CPU_INTR_FROM_CPU_0_MAP_REG
+
+```
+#define IRQ_FROM_CPU0_INT_NUM   10
+
+DPORT_WRITE_PERI_REG(DPORT_APP_GPIO_INTERRUPT_MAP_REG, CPU1_TIMER_INT_NUM);
+
+
+
+### CPU interrupt line numbers
+
+For core1 we need Level 1 irq line numbers available for external sources.
+IPI is level-triggered, so for that we need one that supports level-triggered interrupts.
+
+Reference: TRM, 2.3.2 CPU Interrupt, Table 8
+
+- Level1 level-triggered:  0..5, 8, 9, 12, 13, 17, 18
+- Level1 edge-triggered:  10
 
 
 ## Start the example

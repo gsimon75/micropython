@@ -20,7 +20,7 @@ DPORT_APP_CACHE_CTRL1_REG = 0x3FF00060  # Bus mask bits
 DPORT_CACHE_MUX_MODE_REG  = 0x3FF0007C  # Bits 1:0: CACHE_MUX_MODE
 
 
-def park():
+def stop():
     """Ensure Core 1 is stalled, held in reset, and clock-gated."""
     machine.mem32[DPORT_APPCPU_CTRL_C_REG] |= 1      # RUNSTALL = 1
     machine.mem32[DPORT_APPCPU_CTRL_A_REG] |= 1      # RESETTING = 1
@@ -29,7 +29,7 @@ def park():
 
 def unlock_memory():
     """Route SRAM0 Pool 1 (0x40078000) to IRAM and unmask Core 1 buses."""
-    park()
+    stop()
     # Disable APP flash cache
     machine.mem32[DPORT_APP_CACHE_CTRL_REG] &= ~(1 << 3)
     # Route Pool 1 (upper 32 KiB of SRAM0) to IRAM instead of APP cache
@@ -94,7 +94,7 @@ def zero_bss(start_addr, length):
 
 def start(entry_addr=POOL1_IRAM_BASE):
     """Set boot vector, enable clock, release reset, and un-stall Core 1."""
-    park()
+    stop()
     machine.mem32[DPORT_APPCPU_CTRL_D_REG] = entry_addr
     machine.mem32[DPORT_APPCPU_CTRL_B_REG] |= 1      # Enable Core 1 clock
     machine.mem32[DPORT_APPCPU_CTRL_A_REG] |= 1      # Assert reset

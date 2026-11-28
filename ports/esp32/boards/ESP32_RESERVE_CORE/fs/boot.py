@@ -23,21 +23,28 @@ wlan = network.WLAN(network.STA_IF)
 def wifi_connect():
     global wlan
 
-    if (config.wifi_ssid is not None) and (config.wifi_password is not None):
+    if config.wifi_ssid is not None:
         print("connecting STA")
         wlan.active(False)
         wlan.active(True)
         wlan.connect(config.wifi_ssid, config.wifi_password)
-    for check in range(config.wifi_timeout_sec << 1):
-        if wlan.isconnected():
-            break
-        time.sleep_ms(500)
-    else:
-        print("failed STA, switching to AP")
+
+        for check in range(config.wifi_timeout_sec << 1):
+            if wlan.isconnected():
+                break
+            time.sleep_ms(500)
+        else:
+            print("failed STA")
+
+    if not wlan.isconnected():
+        print("switching to AP")
         wlan.active(False)
         wlan = network.WLAN(network.AP_IF)
         wlan.active(True)
-        wlan.config(essid=config.wifi_ap_ssid, authmode=network.AUTH_OPEN)
+        if config.wifi_ap_password is None:
+            wlan.config(essid=config.wifi_ap_ssid, authmode=network.AUTH_OPEN)
+        else:
+            wlan.config(essid=config.wifi_ap_ssid, authmode=network.AUTH_WPA2_WPA3_PSK, password=config.wifi_ap_password)
         print("AP network config:", wlan.ifconfig())
         return False
 
