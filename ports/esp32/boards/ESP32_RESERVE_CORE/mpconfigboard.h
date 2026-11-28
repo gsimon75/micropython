@@ -14,8 +14,8 @@
 #define MICROPY_GC_INITIAL_HEAP_SIZE (24 * 1024)
 
 // core-level stuff
-#define MICROPY_ENABLE_EMERGENCY_EXCEPTION_BUF (0)
-#define MICROPY_WARNINGS                    (0)
+//#define MICROPY_ENABLE_EMERGENCY_EXCEPTION_BUF (0)
+//#define MICROPY_WARNINGS                    (0)
 // #define MICROPY_PY_THREAD                   (0) // NOTE: can't disable, the GIL needs it, and rtos does preemptive multitasking, so we need the GIL
 #define MICROPY_PY_ESPNOW                   (0)
 #define MICROPY_PY_OS_DUPTERM_NOTIFY        (0)
@@ -29,10 +29,10 @@
 #define MICROPY_PY_MACHINE_DHT_READINTO     (0)
 #define MICROPY_PY_MACHINE_PULSE            (0)
 #define MICROPY_PY_MACHINE_PWM              (0)
-#define MICROPY_PY_MACHINE_I2C              (0)
-#define MICROPY_PY_MACHINE_SOFTI2C          (0)
-#define MICROPY_PY_MACHINE_SPI              (0)
-#define MICROPY_PY_MACHINE_SOFTSPI          (0)
+//#define MICROPY_PY_MACHINE_I2C              (0)
+//#define MICROPY_PY_MACHINE_SOFTI2C          (0)
+//#define MICROPY_PY_MACHINE_SPI              (0)
+//#define MICROPY_PY_MACHINE_SOFTSPI          (0)
 #define MICROPY_PY_MACHINE_DAC              (0)
 #define MICROPY_PY_MACHINE_I2S              (0)
 #define MICROPY_PY_MACHINE_WDT              (0)
@@ -49,8 +49,9 @@
 #define MICROPY_PY_MACHINE_TOUCHPAD         (0)
 
 // overrides for global things
-#define MICROPY_VFS_POSIX (0)
-#define MICROPY_VFS_ROM (0)
+#define MICROPY_VFS_POSIX                   (0)
+#define MICROPY_VFS_ROM                     (0)
 // TODO: check a lot of python features
 
+#define MICROPY_PY_BLUETOOTH                (0)
 
