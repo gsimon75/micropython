@@ -24,13 +24,13 @@
  * THE SOFTWARE.
  */
 
-#if MICROPY_PY_MACHINE_SPI
 
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "py/runtime.h"
+#if MICROPY_PY_MACHINE_SPI
 #include "py/stream.h"
 #include "py/mphal.h"
 #include "extmod/modmachine.h"

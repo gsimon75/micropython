@@ -28,6 +28,7 @@
 // This file is never compiled standalone, it's included directly from
 // extmod/machine_adc.c via MICROPY_PY_MACHINE_ADC_INCLUDEFILE.
 
+#include "py/mpconfig.h"
 #if MICROPY_PY_MACHINE_ADC
 #include "py/mphal.h"
 #include "adc.h"

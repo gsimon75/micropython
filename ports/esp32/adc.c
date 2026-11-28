@@ -25,6 +25,7 @@
  * THE SOFTWARE.
  */
 
+#include "py/mpconfig.h"
 #if MICROPY_PY_MACHINE_ADC
 #include "py/mphal.h"
 #include "py/mperrno.h"
