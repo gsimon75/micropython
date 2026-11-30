@@ -24,7 +24,6 @@
  * THE SOFTWARE.
  */
 
-
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>

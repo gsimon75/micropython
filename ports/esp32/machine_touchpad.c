@@ -23,9 +23,9 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-#if MICROPY_PY_MACHINE_TOUCHPAD 
 
 #include "py/runtime.h"
+#if MICROPY_PY_MACHINE_TOUCHPAD 
 #include "py/mphal.h"
 #include "modmachine.h"
 #include "driver/gpio.h"

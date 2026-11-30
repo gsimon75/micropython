@@ -1,16 +1,11 @@
 #include <stdint.h>
 
 #include <soc/soc.h>
-//#include <soc/gpio_reg.h>
-//#include <soc/gpio_sig_map.h>
-//#include <soc/io_mux_reg.h>
-//#include <soc/dport_reg.h>
-//#include <soc/timer_group_reg.h>
 
 #include "utils.h"
 
 
-// Bitmask for interrupt lines that belong to a peripheral and whose priority level is 1 (except for NMI)
+// bitmask for interrupt lines that belong to a peripheral and whose priority level is 1 (except for NMI)
 // See TRM 2.3.2 CPU Interrupt, Table 8
 #define XTENSA_LEVEL1_INT_MASK 0x0006373FU
 

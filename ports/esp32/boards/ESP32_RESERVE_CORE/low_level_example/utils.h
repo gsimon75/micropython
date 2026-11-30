@@ -1,7 +1,11 @@
 #ifndef UTILS_H
 #define UTILS_H
 
-// Primitives for handling special registers
+#include <stdint.h>
+
+#include <soc/dport_reg.h>
+
+// Primitives around asm instructions
 
 static inline uint32_t
 get_CCOUNT(void) {
@@ -45,10 +49,14 @@ MEMW(void) {
 }
 
 
-// Placing variables into the mailbox section
+// Placing variables into the specific section
 
+// inter-core communication area, usage: MAILBOX uint32_t yadda, boo;
 #define MAILBOX volatile __attribute__((section(".mailbox")))
-// Usage: MAILBOX uint32_t yadda, boo;
+
+// into the code. HIGHLY discouraged, as it supports only 32-bit operations,
+// and anything else silently crashes the system.
+#define TEXT volatile __attribute__((section(".text")))
 
 
 // Interrupt dispatching
@@ -58,9 +66,29 @@ void core1_register_isr(uint32_t cpu_int, isr_fn_t fn);
 isr_fn_t core1_unregister_isr(uint32_t cpu_int);
 
 
+// Inter-core notifications
+
+#define CORE1_IPI_CPU_INUM  18
+
+static inline void
+ipi_notify_core0(void) {
+    // trigger irq on core0 from core1 using IPI channel 2
+    DPORT_REG_WRITE(DPORT_CPU_INTR_FROM_CPU_2_REG, DPORT_CPU_INTR_FROM_CPU_0);
+}
+
+static inline void
+ipi_register_handler(void (*fn)(void)) {
+    core1_register_isr(CORE1_IPI_CPU_INUM, fn);
+    DPORT_REG_WRITE(DPORT_CPU_INTR_FROM_CPU_3_REG, 0); // clear any stale latch
+    DPORT_REG_WRITE(DPORT_APP_CPU_INTR_FROM_CPU_3_MAP_REG, CORE1_IPI_CPU_INUM); // route ETS_FROM_CPU_INTR3_SOURCE -> core1 (APP_CPU) CPU interrupt CORE1_IPI_CPU_INUM
+
+}
+
+
 // Miscellaneous
-// DON'T use `ets_delay_us()`, it relies on a calibration value that is incompatible
-// with our memory schema.
+
+// busy-loop delay
+// DON'T use `ets_delay_us()`, it relies on a calibration value that is incompatible with our memory schema.
 static inline void
 delay_us(uint32_t us) {
     uint32_t start = get_CCOUNT();
